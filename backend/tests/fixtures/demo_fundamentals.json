@@ -1,0 +1,339 @@
+{
+ "symbol": "DEMOCO",
+ "company_name": "DemoCo Industries (FICTIONAL)",
+ "fictional": true,
+ "sector": "Capital Goods",
+ "sector_type": "industrial",
+ "unit": "INR crore",
+ "business": {
+  "description": "FICTIONAL company used only to demonstrate the scoring engine. It makes industrial pumps and earns revenue from equipment sales (70%) and service contracts (30%), mostly in India.",
+  "segments": [
+   "Equipment",
+   "Services"
+  ],
+  "markets": [
+   "India",
+   "Middle East"
+  ],
+  "advantages": [
+   "Installed base drives recurring service revenue"
+  ],
+  "risks": [
+   "Cyclical capex demand",
+   "Working-capital intensity"
+  ],
+  "source": "fixture"
+ },
+ "annual": [
+  {
+   "period": "FY2016",
+   "period_end": "2016-03-31",
+   "source": "ar2016",
+   "revenue": 1000.0,
+   "ebitda": 200.0,
+   "ebit": 170.0,
+   "net_profit": 118.5,
+   "interest": 12,
+   "total_debt": 285.0,
+   "cash": 120.0,
+   "equity": 971.1,
+   "cfo": 136.3,
+   "capex": 50.0,
+   "eps": 2.37,
+   "dps": 0.71,
+   "receivables": 160.0,
+   "inventory": 120.0,
+   "payables": 100.0
+  },
+  {
+   "period": "FY2017",
+   "period_end": "2017-03-31",
+   "source": "ar2017",
+   "revenue": 1130.0,
+   "ebitda": 226.0,
+   "ebit": 192.1,
+   "net_profit": 133.6,
+   "interest": 14,
+   "total_debt": 270.8,
+   "cash": 120.0,
+   "equity": 1051.2,
+   "cfo": 153.6,
+   "capex": 56.5,
+   "eps": 2.67,
+   "dps": 0.8,
+   "receivables": 180.8,
+   "inventory": 135.6,
+   "payables": 113.0
+  },
+  {
+   "period": "FY2018",
+   "period_end": "2018-03-31",
+   "source": "ar2018",
+   "revenue": 1265.6,
+   "ebitda": 253.1,
+   "ebit": 215.2,
+   "net_profit": 149.4,
+   "interest": 16,
+   "total_debt": 257.2,
+   "cash": 120.0,
+   "equity": 1140.9,
+   "cfo": 171.8,
+   "capex": 63.3,
+   "eps": 2.99,
+   "dps": 0.9,
+   "receivables": 202.5,
+   "inventory": 151.9,
+   "payables": 126.6
+  },
+  {
+   "period": "FY2019",
+   "period_end": "2019-03-31",
+   "source": "ar2019",
+   "revenue": 1455.4,
+   "ebitda": 291.1,
+   "ebit": 247.4,
+   "net_profit": 172.1,
+   "interest": 18,
+   "total_debt": 244.4,
+   "cash": 120.0,
+   "equity": 1244.1,
+   "cfo": 197.9,
+   "capex": 72.8,
+   "eps": 3.44,
+   "dps": 1.03,
+   "receivables": 232.9,
+   "inventory": 174.7,
+   "payables": 145.5
+  },
+  {
+   "period": "FY2020",
+   "period_end": "2020-03-31",
+   "source": "ar2020",
+   "revenue": 1513.7,
+   "ebitda": 302.7,
+   "ebit": 257.3,
+   "net_profit": 178.0,
+   "interest": 20,
+   "total_debt": 232.1,
+   "cash": 120.0,
+   "equity": 1350.9,
+   "cfo": 204.7,
+   "capex": 75.7,
+   "eps": 3.56,
+   "dps": 1.07,
+   "receivables": 242.2,
+   "inventory": 181.6,
+   "payables": 151.4
+  },
+  {
+   "period": "FY2021",
+   "period_end": "2021-03-31",
+   "source": "ar2021",
+   "revenue": 1786.1,
+   "ebitda": 357.2,
+   "ebit": 303.6,
+   "net_profit": 211.2,
+   "interest": 22,
+   "total_debt": 220.5,
+   "cash": 120.0,
+   "equity": 1477.6,
+   "cfo": 242.9,
+   "capex": 89.3,
+   "eps": 4.22,
+   "dps": 1.27,
+   "receivables": 285.8,
+   "inventory": 214.3,
+   "payables": 178.6
+  },
+  {
+   "period": "FY2022",
+   "period_end": "2022-03-31",
+   "source": "ar2022",
+   "revenue": 2071.9,
+   "ebitda": 414.4,
+   "ebit": 352.2,
+   "net_profit": 246.2,
+   "interest": 24,
+   "total_debt": 209.5,
+   "cash": 120.0,
+   "equity": 1625.3,
+   "cfo": 283.1,
+   "capex": 103.6,
+   "eps": 4.92,
+   "dps": 1.48,
+   "receivables": 331.5,
+   "inventory": 248.6,
+   "payables": 207.2
+  },
+  {
+   "period": "FY2023",
+   "period_end": "2023-03-31",
+   "source": "ar2023",
+   "revenue": 2362.0,
+   "ebitda": 472.4,
+   "ebit": 401.5,
+   "net_profit": 281.6,
+   "interest": 26,
+   "total_debt": 199.0,
+   "cash": 120.0,
+   "equity": 1794.3,
+   "cfo": 267.6,
+   "capex": 118.1,
+   "eps": 5.63,
+   "dps": 1.69,
+   "receivables": 377.9,
+   "inventory": 283.4,
+   "payables": 236.2
+  },
+  {
+   "period": "FY2024",
+   "period_end": "2024-03-31",
+   "source": "ar2024",
+   "revenue": 2669.0,
+   "ebitda": 517.8,
+   "ebit": 437.7,
+   "net_profit": 307.3,
+   "interest": 28,
+   "total_debt": 248.8,
+   "cash": 120.0,
+   "equity": 1978.7,
+   "cfo": 230.5,
+   "capex": 133.5,
+   "eps": 6.15,
+   "dps": 1.84,
+   "receivables": 480.4,
+   "inventory": 320.3,
+   "payables": 266.9
+  },
+  {
+   "period": "FY2025",
+   "period_end": "2025-03-31",
+   "source": "ar2025",
+   "revenue": 2989.3,
+   "ebitda": 562.0,
+   "ebit": 472.3,
+   "net_profit": 331.7,
+   "interest": 30,
+   "total_debt": 311.0,
+   "cash": 120.0,
+   "equity": 2177.7,
+   "cfo": 182.5,
+   "capex": 149.5,
+   "eps": 6.63,
+   "dps": 1.99,
+   "receivables": 597.9,
+   "inventory": 358.7,
+   "payables": 298.9
+  }
+ ],
+ "valuation": {
+  "as_of": "2026-11-27",
+  "pe": 34.0,
+  "pb": 5.1,
+  "ev_ebitda": 21.0,
+  "pe_5y_median": 24.0,
+  "sector_pe_median": 30.0,
+  "dividend_yield_pct": 0.9
+ },
+ "shareholding": [
+  {
+   "period": "2024-09",
+   "promoter_pct": 58.2,
+   "pledged_pct_of_promoter": 0
+  },
+  {
+   "period": "2024-12",
+   "promoter_pct": 58.2,
+   "pledged_pct_of_promoter": 0
+  },
+  {
+   "period": "2025-03",
+   "promoter_pct": 57.6,
+   "pledged_pct_of_promoter": 0
+  },
+  {
+   "period": "2025-06",
+   "promoter_pct": 56.9,
+   "pledged_pct_of_promoter": 2.5
+  },
+  {
+   "period": "2025-09",
+   "promoter_pct": 55.8,
+   "pledged_pct_of_promoter": 4.0
+  }
+ ],
+ "peers": [
+  {
+   "symbol": "PEERA (fictional)",
+   "roe": 17.5,
+   "pe": 29.0
+  },
+  {
+   "symbol": "PEERB (fictional)",
+   "roe": 13.2,
+   "pe": 22.0
+  }
+ ],
+ "sources": [
+  {
+   "id": "ar2016",
+   "title": "DemoCo annual report FY2016 (FICTIONAL FIXTURE)",
+   "date": "2016-06-30",
+   "url": "https://example.invalid/democo"
+  },
+  {
+   "id": "ar2017",
+   "title": "DemoCo annual report FY2017 (FICTIONAL FIXTURE)",
+   "date": "2017-06-30",
+   "url": "https://example.invalid/democo"
+  },
+  {
+   "id": "ar2018",
+   "title": "DemoCo annual report FY2018 (FICTIONAL FIXTURE)",
+   "date": "2018-06-30",
+   "url": "https://example.invalid/democo"
+  },
+  {
+   "id": "ar2019",
+   "title": "DemoCo annual report FY2019 (FICTIONAL FIXTURE)",
+   "date": "2019-06-30",
+   "url": "https://example.invalid/democo"
+  },
+  {
+   "id": "ar2020",
+   "title": "DemoCo annual report FY2020 (FICTIONAL FIXTURE)",
+   "date": "2020-06-30",
+   "url": "https://example.invalid/democo"
+  },
+  {
+   "id": "ar2021",
+   "title": "DemoCo annual report FY2021 (FICTIONAL FIXTURE)",
+   "date": "2021-06-30",
+   "url": "https://example.invalid/democo"
+  },
+  {
+   "id": "ar2022",
+   "title": "DemoCo annual report FY2022 (FICTIONAL FIXTURE)",
+   "date": "2022-06-30",
+   "url": "https://example.invalid/democo"
+  },
+  {
+   "id": "ar2023",
+   "title": "DemoCo annual report FY2023 (FICTIONAL FIXTURE)",
+   "date": "2023-06-30",
+   "url": "https://example.invalid/democo"
+  },
+  {
+   "id": "ar2024",
+   "title": "DemoCo annual report FY2024 (FICTIONAL FIXTURE)",
+   "date": "2024-06-30",
+   "url": "https://example.invalid/democo"
+  },
+  {
+   "id": "ar2025",
+   "title": "DemoCo annual report FY2025 (FICTIONAL FIXTURE)",
+   "date": "2025-06-30",
+   "url": "https://example.invalid/democo"
+  }
+ ]
+}

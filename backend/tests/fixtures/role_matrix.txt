@@ -1,0 +1,209 @@
+# endpoints: minimum role, method, path
+viewer  GET    /api/v1/alerts
+viewer  DELETE /api/v1/alerts/events
+viewer  GET    /api/v1/alerts/events
+viewer  POST   /api/v1/alerts/events/read
+viewer  POST   /api/v1/alerts/rules
+viewer  DELETE /api/v1/alerts/rules/{rule_id}
+viewer  PATCH  /api/v1/alerts/rules/{rule_id}
+viewer  GET    /api/v1/analytics/breadth
+viewer  GET    /api/v1/analytics/index/{index}
+viewer  GET    /api/v1/analytics/mtf/{symbol}
+trader  POST   /api/v1/analytics/scan
+viewer  GET    /api/v1/analytics/scan/options
+viewer  GET    /api/v1/analytics/smc/{symbol}
+admin   GET    /api/v1/audit
+public  POST   /api/v1/auth/login
+public  POST   /api/v1/auth/logout
+viewer  GET    /api/v1/auth/me
+viewer  PUT    /api/v1/auth/me/password
+viewer  PUT    /api/v1/auth/me/preferences
+public  POST   /api/v1/auth/refresh
+public  POST   /api/v1/auth/setup
+public  GET    /api/v1/auth/status
+trader  PUT    /api/v1/daytrade/config
+viewer  GET    /api/v1/daytrade/log
+trader  POST   /api/v1/daytrade/log
+trader  DELETE /api/v1/daytrade/log/{trade_id}
+viewer  POST   /api/v1/daytrade/orb
+viewer  POST   /api/v1/daytrade/plan
+viewer  GET    /api/v1/daytrade/state
+trader  POST   /api/v1/fundamentals/import
+viewer  GET    /api/v1/fundamentals/{symbol}
+trader  PUT    /api/v1/fundamentals/{symbol}/description
+admin   DELETE /api/v1/fundamentals/{symbol}/official
+viewer  GET    /api/v1/fundamentals/{symbol}/official
+trader  POST   /api/v1/fundamentals/{symbol}/screener
+trader  POST   /api/v1/fundamentals/{symbol}/xbrl
+public  GET    /api/v1/health
+viewer  GET    /api/v1/jobs
+viewer  POST   /api/v1/jobs
+viewer  GET    /api/v1/jobs/specs
+viewer  GET    /api/v1/jobs/{job_id}
+viewer  GET    /api/v1/learn
+viewer  GET    /api/v1/learn/lessons/{lesson_id}
+viewer  PUT    /api/v1/learn/lessons/{lesson_id}/progress
+admin   GET    /api/v1/market/bars/inventory
+viewer  GET    /api/v1/market/candles/{symbol}
+viewer  GET    /api/v1/market/clock
+viewer  GET    /api/v1/market/feed
+viewer  GET    /api/v1/market/holidays
+admin   POST   /api/v1/market/holidays/refresh
+viewer  GET    /api/v1/market/indices
+admin   POST   /api/v1/market/kite-mcp/check
+viewer  GET    /api/v1/market/nse/constituents/{bucket}
+viewer  GET    /api/v1/market/nse/indices
+viewer  GET    /api/v1/market/nse/movers
+viewer  GET    /api/v1/market/nse/quote/{symbol}
+viewer  GET    /api/v1/market/nse/status
+viewer  GET    /api/v1/market/providers
+admin   PUT    /api/v1/market/providers/active
+admin   POST   /api/v1/market/providers/{pid}/check
+admin   PUT    /api/v1/market/providers/{pid}/credentials
+viewer  GET    /api/v1/market/quotes
+viewer  GET    /api/v1/market/ticker/default
+viewer  GET    /api/v1/market/universe/list
+viewer  GET    /api/v1/market/universe/lookup/{text}
+trader  POST   /api/v1/market/universe/refresh
+viewer  GET    /api/v1/market/universe/search
+viewer  GET    /api/v1/market/universe/stats
+admin   GET    /api/v1/market/upstox
+public  GET    /api/v1/market/upstox/callback
+admin   PUT    /api/v1/market/upstox/config
+admin   GET    /api/v1/market/upstox/login
+admin   POST   /api/v1/market/upstox/token
+viewer  GET    /api/v1/markets/big-players
+viewer  GET    /api/v1/markets/ipos
+viewer  GET    /api/v1/markets/oi-flow
+viewer  GET    /api/v1/markets/pulse
+viewer  GET    /api/v1/markets/sectors
+admin   POST   /api/v1/markets/sectors/rebuild
+viewer  GET    /api/v1/markets/sectors/search
+viewer  GET    /api/v1/markets/sectors/status
+viewer  GET    /api/v1/markets/sectors/stock/{symbol}
+viewer  GET    /api/v1/markets/sectors/tick
+viewer  GET    /api/v1/markets/sectors/view/{name}
+viewer  GET    /api/v1/markets/today
+viewer  GET    /api/v1/news/feed
+admin   GET    /api/v1/news/feeds
+admin   PUT    /api/v1/news/feeds
+viewer  GET    /api/v1/news/market
+admin   POST   /api/v1/news/nse-announcements/poll
+viewer  GET    /api/v1/news/stock/{symbol}
+viewer  GET    /api/v1/options/analyze
+viewer  POST   /api/v1/options/screener
+viewer  GET    /api/v1/options/symbols
+viewer  POST   /api/v1/options/tools/builder
+viewer  GET    /api/v1/options/tools/chain
+viewer  GET    /api/v1/options/tools/iv
+viewer  GET    /api/v1/options/tools/oi
+viewer  GET    /api/v1/options/tools/straddle
+trader  PUT    /api/v1/orderflow/config
+viewer  GET    /api/v1/orderflow/edge-report
+viewer  GET    /api/v1/orderflow/funnel
+trader  POST   /api/v1/orderflow/poll
+viewer  GET    /api/v1/orderflow/state
+viewer  GET    /api/v1/orderflow/stock/{symbol}
+viewer  GET    /api/v1/portfolio
+viewer  PUT    /api/v1/portfolio
+admin   POST   /api/v1/portfolio/kite/import
+admin   GET    /api/v1/portfolio/kite/peek
+viewer  PUT    /api/v1/portfolio/lock
+viewer  GET    /api/v1/portfolio/paper
+trader  POST   /api/v1/portfolio/paper
+trader  DELETE /api/v1/portfolio/paper/{pid}
+trader  POST   /api/v1/portfolio/paper/{pid}/close
+trader  POST   /api/v1/research/debate
+viewer  GET    /api/v1/research/debate/status
+viewer  GET    /api/v1/research/feeds/nse-filings
+admin   POST   /api/v1/research/feeds/nse-filings/check
+viewer  GET    /api/v1/research/feeds/screener-watch
+admin   POST   /api/v1/research/feeds/screener-watch/scan
+viewer  POST   /api/v1/research/ideas
+viewer  GET    /api/v1/research/mf/fund/{code}
+viewer  GET    /api/v1/research/mf/holdings
+viewer  PUT    /api/v1/research/mf/holdings
+viewer  POST   /api/v1/research/mf/portfolio
+viewer  GET    /api/v1/research/mf/search
+viewer  GET    /api/v1/research/note
+viewer  GET    /api/v1/research/score-weights
+admin   PUT    /api/v1/research/score-weights
+viewer  POST   /api/v1/research/stock
+viewer  GET    /api/v1/research/summary/{symbol}
+viewer  POST   /api/v1/research/time-machine
+viewer  GET    /api/v1/scan/basis
+viewer  GET    /api/v1/scan/iv
+trader  POST   /api/v1/scan/iv
+viewer  GET    /api/v1/scan/rsi
+viewer  GET    /api/v1/scan/spikes
+viewer  GET    /api/v1/scheduler
+admin   PATCH  /api/v1/scheduler/{name}
+admin   POST   /api/v1/scheduler/{name}/run
+admin   GET    /api/v1/secrets
+admin   DELETE /api/v1/secrets/{name}
+admin   PUT    /api/v1/secrets/{name}
+admin   GET    /api/v1/settings/{scope}
+admin   PUT    /api/v1/settings/{scope}
+trader  POST   /api/v1/smartmoney/bars
+viewer  GET    /api/v1/smartmoney/chart
+viewer  GET    /api/v1/smartmoney/live
+viewer  GET    /api/v1/smartmoney/quote
+viewer  GET    /api/v1/smartmoney/replay
+viewer  GET    /api/v1/smartmoney/replay/dates
+viewer  GET    /api/v1/strategies/lab/journal
+viewer  GET    /api/v1/strategies/lab/lists
+viewer  GET    /api/v1/strategies/lab/status
+viewer  GET    /api/v1/strategies/lab/summary
+viewer  GET    /api/v1/strategies/lab/swing
+viewer  GET    /api/v1/strategies/lab/trades
+viewer  GET    /api/v1/strategies/pyne/catalog
+viewer  GET    /api/v1/strategies/pyne/catalog/{script_id}
+viewer  GET    /api/v1/strategies/pyne/status
+viewer  GET    /api/v1/strategies/runs
+trader  DELETE /api/v1/strategies/runs/{run_id}
+viewer  GET    /api/v1/strategies/runs/{run_id}
+viewer  GET    /api/v1/system/status
+admin   GET    /api/v1/users
+admin   POST   /api/v1/users
+admin   DELETE /api/v1/users/{user_id}
+admin   PATCH  /api/v1/users/{user_id}
+viewer  GET    /api/v1/watchlists
+viewer  POST   /api/v1/watchlists
+viewer  POST   /api/v1/watchlists/import
+viewer  GET    /api/v1/watchlists/import/sources
+viewer  PUT    /api/v1/watchlists/order
+viewer  DELETE /api/v1/watchlists/{wid}
+viewer  PATCH  /api/v1/watchlists/{wid}
+viewer  POST   /api/v1/watchlists/{wid}/symbols
+viewer  DELETE /api/v1/watchlists/{wid}/symbols/{symbol}
+public  GET    /orderflow-view/
+public  GET    /orderflow-view/market-hours.js
+public  GET    /orderflow-view/orderblock-light.css
+public  GET    /orderflow-view/orderblock.css
+public  GET    /orderflow-view/orderblock.js
+public  WS     /ws
+# jobs (POST /jobs): minimum role, name
+admin   lab.import
+admin   maintenance.prune
+admin   market_data.holidays_refresh
+admin   markets.sector_build
+admin   news.nse_announcements
+admin   pyne.catalog
+admin   research.nse_filings
+admin   scan.daily
+trader  analytics.scan
+trader  lab.data
+trader  lab.intraday
+trader  lab.swing
+trader  market_data.universe_refresh
+trader  orderflow.ob_backtest
+trader  pyne.run
+trader  research.debate
+trader  scan.iv
+trader  smartmoney.bars
+viewer  options.screener
+viewer  portfolio.signals
+viewer  research.ideas
+viewer  research.mf_portfolio
+viewer  research.stock
+viewer  research.time_machine

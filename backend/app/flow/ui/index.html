@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Order Flow · live view</title>
+<!-- tredye-noti's order-block view (src/server/public/orderblock.html), embedded in the platform's Order Flow
+     page. Kept: its top bar, stage and notices, with the same element ids its code reads. Left out: its own
+     sidebar and theme buttons (the platform's menu and theme toggle are used), its fonts and GSAP (not
+     installed; the code falls back to system fonts and plain animation). -->
+<link rel="stylesheet" href="/orderflow-view/orderblock.css">
+<link rel="stylesheet" href="/orderflow-view/orderblock-light.css" id="obf-light">
+<script defer src="/orderflow-view/market-hours.js"></script>
+<script defer src="/orderflow-view/orderblock.js"></script>
+</head>
+<body>
+
+<header class="ob-top-bar" id="obTopBar">
+  <div class="ob-bar-left">
+    <div id="obFindHost"></div>
+  </div>
+  <div class="ob-bar-center">
+    <div class="obc-pills" role="group" aria-label="Market side mode">
+      <button type="button" class="obc-pill on" data-side="ALL" title="All F&amp;O stocks">All <span class="obc-cnt" id="obCntAll">0</span></button>
+      <button type="button" class="obc-pill" data-side="BULL" title="Bullish order blocks only"><span class="obc-dot bull">●</span> Bullish <span class="obc-cnt" id="obCntBull">0</span></button>
+      <button type="button" class="obc-pill" data-side="BEAR" title="Bearish order blocks only"><span class="obc-dot bear">●</span> Bearish <span class="obc-cnt" id="obCntBear">0</span></button>
+    </div>
+  </div>
+  <div class="ob-bar-right">
+    <div class="obc-group">
+      <span class="obc-lbl">SECTOR</span>
+      <select id="obSecSel" aria-label="Sector filter">
+        <option value="ALL">All Sectors</option>
+      </select>
+    </div>
+    <div class="obc-group">
+      <span class="obc-lbl">SORT</span>
+      <select id="obSortSel" aria-label="Sort order">
+        <option value="MAX_GAINS">Max Gains (Bulls &amp; Bears)</option>
+        <option value="SETUP_SCORE">Setup Score (Flow + OB)</option>
+        <option value="FLOW_SCORE">Strongest Flow</option>
+      </select>
+    </div>
+    <div class="ob-market-pill is-closed" id="obMarketStatus" role="status" aria-live="off" title="NSE session status (IST)">
+      <span class="ob-mkt-state" id="obMarketState">Closed</span>
+      <span class="ob-mkt-sep" aria-hidden="true">·</span>
+      <span class="ob-mkt-count" id="obMarketCount">opens —</span>
+    </div>
+    <div class="ob-live-status">
+      <span class="ob-live-dot">●</span>
+      <span class="ob-live-txt" id="obLiveClock">LIVE</span>
+    </div>
+    <button type="button" id="obSyncBtn" class="ob-sync-btn" title="Refresh Live Data">↻</button>
+  </div>
+</header>
+
+<div id="utpNote" class="utp-note" role="status" hidden></div>
+<div id="atmo" aria-hidden="true"></div>
+<div id="stage" aria-label="Order-block flow view">
+  <div class="L" id="lyBase"></div>
+  <div class="L" id="lyLight"></div>
+  <div class="L" id="lyHalves"></div>
+  <div class="L" id="lyVig"></div>
+  <div id="topRail"></div>
+  <div id="crest"></div>
+  <div id="plumeWrap"></div>
+  <div id="chips"></div>
+  <div id="idxTags"></div>
+  <div id="ladderWrap"></div>
+  <div id="nodes"></div>
+  <div id="tiles"></div>
+  <div id="bridges"></div>
+  <div id="tickets"></div>
+  <div id="fxWrap"></div>
+  <div id="inspector" role="status"></div>
+</div>
+<div id="stack"></div>
+<div class="ob-toast-region" role="region" aria-label="Notifications">
+  <div id="obActionToast" class="ob-toast" popover="manual">
+    <span class="ob-toast-ico" aria-hidden="true">✓</span>
+    <span class="ob-toast-body">
+      <span class="ob-toast-msg"></span>
+      <span class="ob-toast-sub"></span>
+    </span>
+    <button type="button" class="ob-toast-close" popovertarget="obActionToast" popovertargetaction="hide" aria-label="Dismiss notification">×</button>
+  </div>
+  <div id="obActionAnnounce" class="ob-sr" role="status" aria-live="polite" aria-atomic="true"></div>
+</div>
+
+</body>
+</html>

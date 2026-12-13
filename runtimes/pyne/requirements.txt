@@ -1,0 +1,12 @@
+# PyneCore runtime for the platform's PyneCore runner: the versions pynecore-strategies' uv.lock pins
+annotated-doc==0.0.5
+colorama==0.4.6
+markdown-it-py==4.2.0
+mdurl==0.1.2
+pygments==2.21.0
+pynesys-pynecore==6.12.1
+rich==15.0.0
+shellingham==1.5.4
+typer==0.27.3
+typing-extensions==4.16.0
+tzdata==2026.6

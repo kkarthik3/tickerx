@@ -1,0 +1,16 @@
+services:
+  platform:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    ports: ["127.0.0.1:8800:8800"]
+    volumes: ["utp-data:/data"]
+    environment:
+      # Containers have no OS keyring: credentials go to an encrypted file in the volume,
+      # keyed by UTP_SECRETS_KEY (keep it outside the volume). See docs/DEPLOYMENT.md.
+      UTP_JWT_SECRET: ${UTP_JWT_SECRET:?set UTP_JWT_SECRET}
+      UTP_SECRETS_BACKEND: file
+      UTP_SECRETS_KEY: ${UTP_SECRETS_KEY:?set UTP_SECRETS_KEY}
+    restart: unless-stopped
+volumes:
+  utp-data:

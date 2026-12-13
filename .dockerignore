@@ -1,0 +1,15 @@
+# Build context is the project root (deploy/docker-compose.yml). Keep host-built environments,
+# runtime data and secrets out of the image: a Windows .venv or node_modules would overwrite the
+# Linux ones installed inside the image.
+**/.venv/
+**/node_modules/
+**/__pycache__/
+**/.pytest_cache/
+frontend/dist/
+data/
+runtimes/
+docs/
+backend/.env
+**/*.log
+**/.env
+!backend/.env.example

@@ -1,0 +1,21 @@
+/* Platform additions to tredye-noti's view (Phase 10). The view sits in the Order Flow page without its own
+   sidebar: the top bar starts at the left edge. */
+:root { --rail-w: 0px; }
+.ob-top-bar, body.rail-expanded .ob-top-bar { left: 0 !important; }
+.utp-note {
+  position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 50; max-width: min(720px, 92vw);
+  padding: 7px 14px; border-radius: 999px; font: 500 12px/1.35 'Segoe UI', system-ui, sans-serif; text-align: center;
+  color: #e7edf6; background: rgba(12, 18, 28, .86); border: 1px solid rgba(255, 255, 255, .14);
+  backdrop-filter: blur(6px); pointer-events: none;
+}
+[data-theme="light"] .utp-note { color: #1b2533; background: rgba(255, 255, 255, .92); border-color: rgba(0, 0, 0, .12); }
+.utp-note b { font-weight: 700; }
+/* The phone layout (#stack) stays in the page after the view widens past its phone breakpoint (tredye-noti
+   draws it while narrow and never clears it when it switches to the stage): hide it outside phone mode. */
+body:not(.stacked) #stack { display: none; }
+/* Phone layout, dark theme: tredye-noti styles the sector buttons for light only (light-theme.css), so in dark
+   they showed the browser's grey button under white text. Same look as its desktop sector chips (#chips .chip). */
+body.stacked #stack .schips .chip { background: rgba(4, 6, 10, .85); border: 1px solid var(--hair); border-radius: 4px; }
+/* phone layout: the note sits at the top of the page instead of floating over the list */
+body.stacked .utp-note { position: static; transform: none; display: block; margin: 8px auto; border-radius: 10px; }
+body.stacked .utp-note[hidden] { display: none; }

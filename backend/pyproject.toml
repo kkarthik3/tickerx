@@ -1,0 +1,47 @@
+[project]
+name = "unified-trading-platform"
+version = "0.1.0"
+description = "Unified trading platform consolidating six Indian-market trading applications"
+readme = "../README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "sqlalchemy>=2.0.30",
+    "alembic>=1.13",
+    "httpx>=0.27",
+    "keyring>=25",
+    "pyjwt>=2.8",
+    "argon2-cffi>=23.1",
+    "numpy>=2.0",
+    "pandas>=2.2",
+    "pyarrow>=16",
+    "tzdata>=2024.1",
+    "python-multipart>=0.0.9",
+    "cryptography>=51.0.1",
+    "defusedxml>=0.7",  # safe XML for NSE XBRL filings and the NSE feed (MIT fundamentals)
+    "openpyxl>=3.1",  # Screener.in Excel exports (MIT fundamentals)
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.23",
+]
+
+[tool.uv]
+package = false
+python-preference = "system"  # signed python.org builds work under Smart App Control
+# SQLAlchemy is installed as pure Python: some Windows machines run Application Control
+# policies that block its unsigned Cython .pyd files (seen on the development machine).
+no-binary-package = ["sqlalchemy"]
+
+[tool.uv.extra-build-variables]
+sqlalchemy = { DISABLE_SQLALCHEMY_CEXT = "1" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+filterwarnings = ["ignore::DeprecationWarning"]
