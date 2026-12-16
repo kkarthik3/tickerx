@@ -2,7 +2,9 @@
 
 Implemented against the public Kite Connect v3 docs and covered by mocked tests; the original
 was never verified against a live account either. Kite Connect data is for the account
-holder's personal use. Secrets: ``kite_api_key``, ``kite_access_token`` (expires daily).
+holder's personal use. Secrets: ``kite_api_key``, ``kite_api_secret`` and ``kite_access_token``
+(expires daily at 6 AM). The daily login is the Kite Connect redirect flow: ``login_url`` → Zerodha's
+login page → our callback gets a ``request_token`` → ``exchange_request_token`` stores the token.
 Quotes are polled (≈1 req/s limit), each labelled with the exchange's last-trade time.
 READ-ONLY: no order endpoints are called.
 """
@@ -10,23 +12,28 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import hashlib
 import io
 from datetime import datetime, timedelta
+from urllib.parse import quote as urlquote
 
 import httpx
 
 from app.core.market_hours import IST
-from app.core.secrets import get_secret
+from app.core.secrets import get_secret, set_secret
 
 from ..models import Candles, ProviderError, Quote
 from ..resample import resample_calendar, resample_intraday
 from .base import MarketDataProvider, RateLimiter
 
 BASE = "https://api.kite.trade"
+LOGIN = "https://kite.zerodha.com/connect/login"
 INTERVAL = {"1m": ("minute", 30), "3m": ("3minute", 90), "5m": ("5minute", 90), "15m": ("15minute", 180),
             "1h": ("60minute", 365), "1d": ("day", 2000)}
 FIELDS = [{"key": "kite_api_key", "label": "API key", "secret": True},
-          {"key": "kite_access_token", "label": "Access token (today)", "secret": True}]
+          {"key": "kite_api_secret", "label": "API secret (for the daily login)", "secret": True},
+          {"key": "kite_access_token", "label": "Access token (today, optional: use Log in with Zerodha)",
+           "secret": True}]
 KITE_INDEX = {"NIFTY 50": "NSE:NIFTY 50", "NIFTY BANK": "NSE:NIFTY BANK", "SENSEX": "BSE:SENSEX",
               "INDIA VIX": "NSE:INDIA VIX", "NIFTY FIN SERVICE": "NSE:NIFTY FIN SERVICE", "NIFTY IT": "NSE:NIFTY IT",
               "NIFTY AUTO": "NSE:NIFTY AUTO", "NIFTY PHARMA": "NSE:NIFTY PHARMA", "NIFTY FMCG": "NSE:NIFTY FMCG",
@@ -79,6 +86,14 @@ class KiteProvider(MarketDataProvider):
                 await asyncio.sleep(1.0 * 2 ** attempt)
                 continue
             if r.status_code == 403:
+                try:
+                    etype = (r.json() or {}).get("error_type")
+                except ValueError:
+                    etype = None
+                if etype == "PermissionException":
+                    raise ProviderError("Kite login is fine, but this Kite Connect app has no market-data access "
+                                        "(Insufficient permission). Quotes and candles need the paid Kite Connect "
+                                        "plan; or use Kite MCP, Fyers or Upstox for prices.")
                 raise ProviderError("Kite rejected the session (403): access token expired or invalid; log in again")
             if r.status_code >= 400:
                 raise ProviderError(f"Kite error {r.status_code}: {r.text[:200]}")
@@ -129,6 +144,46 @@ class KiteProvider(MarketDataProvider):
                     continue
                 out[s] = parse_kite_quote(s, d, self.mode, "kite")
         return out
+
+    async def check(self) -> dict:
+        import time
+        t0 = time.monotonic()
+        r = await self._get("/user/profile")
+        d = r.json().get("data") or {}
+        await self._get("/quote/ltp", [("i", "NSE:RELIANCE")])  # login alone is not enough: prices need data access
+        return {"ok": True, "latency_ms": round((time.monotonic() - t0) * 1000),
+                "user": d.get("user_name") or d.get("user_id")}
+
+
+def login_url(api_key: str, state: str) -> str:
+    """Zerodha's login page. ``redirect_params`` comes back on the redirect, carrying our state."""
+    return f"{LOGIN}?v=3&api_key={urlquote(api_key)}&redirect_params={urlquote('state=' + state)}"
+
+
+async def exchange_request_token(request_token: str, client: httpx.AsyncClient | None = None) -> dict:
+    """``request_token`` → access token (POST /session/token, checksum = SHA-256(key + token + secret));
+    stores ``kite_access_token`` and returns the profile basics."""
+    key, secret = get_secret("kite_api_key"), get_secret("kite_api_secret")
+    if not key or not secret:
+        raise ProviderError("Kite API key / secret not configured")
+    rt = request_token.strip()
+    checksum = hashlib.sha256((key + rt + secret).encode()).hexdigest()
+    own = client is None
+    client = client or httpx.AsyncClient(base_url=BASE, timeout=20)
+    try:
+        r = await client.post("/session/token", data={"api_key": key, "request_token": rt, "checksum": checksum},
+                              headers={"X-Kite-Version": "3"})
+        body = r.json() if r.content else {}
+    except (httpx.TransportError, ValueError) as e:
+        raise ProviderError(f"Kite token exchange failed: {type(e).__name__}") from e
+    finally:
+        if own:
+            await client.aclose()
+    data = body.get("data") or {}
+    if r.status_code >= 400 or not data.get("access_token"):
+        raise ProviderError(f"Kite login failed: {body.get('message') or f'HTTP {r.status_code}'}")
+    set_secret("kite_access_token", data["access_token"])
+    return {"user_id": data.get("user_id", ""), "user_name": data.get("user_name", "")}
 
 
 def parse_kite_quote(symbol: str, d: dict, mode: str, src: str) -> Quote:

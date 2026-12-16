@@ -98,6 +98,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(api)
     from app.flow.view import router as orderflow_view   # tredye-noti's order-block view (Phase 10)
     app.include_router(orderflow_view)
+    from app.api.v1.market import openalgo_router
+    app.include_router(openalgo_router)  # /zerodha/callback, /fyers/callback (before the SPA catch-all)
     _mount_frontend(app, settings.frontend_dist)
     return app
 

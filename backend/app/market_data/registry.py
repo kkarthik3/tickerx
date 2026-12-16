@@ -38,6 +38,11 @@ def _kite_fields() -> list[dict]:
     return FIELDS
 
 
+def _fyers_fields() -> list[dict]:
+    from .providers.fyers import FIELDS
+    return FIELDS
+
+
 def _upstox_fields() -> list[dict]:
     from .providers.upstox import FIELDS
     return FIELDS
@@ -54,8 +59,13 @@ PROVIDERS: dict[str, dict] = {
                       "and TOTP enabled.", "fields": _angel_fields, "required": None},
     "kite": {"label": "Zerodha Kite Connect", "kind": "broker", "streaming": False,
              "source": "market-intelligence-terminal",
-             "note": "Live data from your own Kite Connect subscription. The access token expires daily.",
-             "fields": _kite_fields, "required": None},
+             "note": "Live data from your own Kite Connect subscription. Save the API key and secret, then "
+                     "use Log in with Zerodha each day (the token expires at 6 AM).",
+             "fields": _kite_fields, "required": ["kite_api_key", "kite_access_token"]},
+    "fyers": {"label": "Fyers API v3", "kind": "broker", "streaming": False, "source": "platform (new)",
+              "note": "Live quotes and candles from your own Fyers account (personal use). Save the App ID and "
+                      "secret key, then use Log in with Fyers each day.",
+              "fields": _fyers_fields, "required": ["fyers_app_id", "fyers_access_token"]},
     "kite_mcp": {"label": "Zerodha Kite (MCP, read-only)", "kind": "broker", "streaming": False,
                  "source": "dalal-street-dashboard",
                  "note": "Quotes through Zerodha's hosted MCP server via `npx mcp-remote` (needs Node.js and a "
@@ -99,6 +109,9 @@ def build(pid: str) -> MarketDataProvider:
     if pid == "kite":
         from .providers.kite import KiteProvider
         return KiteProvider.from_secrets()
+    if pid == "fyers":
+        from .providers.fyers import FyersProvider
+        return FyersProvider.from_secrets()
     if pid == "kite_mcp":
         from .providers.kite_mcp import KiteMcpProvider
         return KiteMcpProvider()

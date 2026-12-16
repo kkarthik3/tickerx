@@ -17,6 +17,8 @@ PUBLIC_OK = {  # reachable without a token, by design
     ("WS", "/ws"),  # authenticates with the token subprotocol (tested in test_system_ws_db)
     ("GET", "/api/v1/auth/status"), ("GET", "/api/v1/health"),
     ("GET", "/api/v1/market/upstox/callback"),  # OAuth redirect, accepted only with a state issued to an admin
+    ("GET", "/api/v1/market/{broker}/callback"),  # Kite/Fyers login redirect, same state rule
+    ("GET", "/zerodha/callback"), ("GET", "/fyers/callback"),  # OpenAlgo-style aliases of the above
     ("POST", "/api/v1/auth/login"), ("POST", "/api/v1/auth/logout"), ("POST", "/api/v1/auth/refresh"),
     ("POST", "/api/v1/auth/setup"),  # refused once an administrator exists
     # Phase 10: tredye-noti's order-block view, static page, script and styles only (no data; like the built

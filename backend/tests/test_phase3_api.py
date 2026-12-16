@@ -5,6 +5,7 @@ the tests never touch the network.
 """
 import shutil
 import time
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -17,6 +18,14 @@ KITE = """instrument_token,exchange_token,tradingsymbol,name,last_price,expiry,s
 4,4,SBIN,STATE BANK OF INDIA,0,,0,0.05,1,EQ,NSE,NSE
 5,5,HDFCBANK,HDFC BANK,0,,0,0.05,1,EQ,NSE,NSE
 """
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def ago(days: float) -> str:
+    """An IST timestamp this many days before now, so fixtures stay inside the feeds' look-back windows."""
+    return (datetime.now(IST) - timedelta(days=days)).isoformat(timespec="seconds")
+
+
 NSE_LIST = "SYMBOL,NAME OF COMPANY, SERIES, DATE OF LISTING, PAID UP VALUE, MARKET LOT, ISIN NUMBER, FACE VALUE\n" \
            "RELIANCE,Reliance Industries Limited,EQ,29-NOV-1995,10,1,INE002A01018,10\n" \
            "TCS,Tata Consultancy Services Limited,EQ,25-AUG-2004,1,1,INE467B01029,1\n" \
@@ -116,12 +125,12 @@ def market(monkeypatch):
     monkeypatch.setattr("app.markets.today.bse_indices", lambda: {"rows": [{"index": "BSE SENSEX", "last": 84000.0}]})
     monkeypatch.setattr(sources, "market_news", lambda limit=20: [{"title": "Markets close higher", "link": "https://e/1"}])
     monkeypatch.setattr(sources, "sector_search", lambda q, days=30, limit=20: [
-        {"time": "2026-12-10T10:00:00+05:30", "title": f"{q[:20]} results beat", "source": "Mint", "link": "https://m/1", "tag": "RESULTS"}])
+        {"time": ago(2), "title": f"{q[:20]} results beat", "source": "Mint", "link": "https://m/1", "tag": "RESULTS"}])
     monkeypatch.setattr(sources, "company_news", lambda name, sym, days=14: [
         {"id": "g1", "url": "https://g/1", "company": name, "title": f"{name} net profit jumps 30%, beats estimates",
          "description": "", "source": "Mint", "source_kind": "news", "published_ts": time.time() - 86400}])
     monkeypatch.setattr(sources, "google_news", lambda q, limit=12, days=7: [
-        {"time": "2026-12-11T10:00:00+05:30", "title": "TCS bags large order", "link": "https://g/2", "source": "ET", "summary": "", "tags": ["deal"]}])
+        {"time": ago(1), "title": "TCS bags large order", "link": "https://g/2", "source": "ET", "summary": "", "tags": ["deal"]}])
     monkeypatch.setattr(sources, "nse_announcements_feed", lambda: [
         {"id": "n1", "url": "https://nse/1", "company": "Tata Consultancy Services Limited", "title": "Outcome of board meeting",
          "description": "Regulation 30", "source": "NSE announcement", "source_kind": "exchange_filing", "published_ts": time.time() - 3600},

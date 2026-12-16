@@ -190,6 +190,120 @@ async def upstox_callback(request: Request, db: DB, code: str = "", state: str =
     return HTMLResponse(page, status_code=200 if ok else 400)
 
 
+# ---------------------------------------------------------------------- Zerodha Kite & Fyers daily login
+BROKER_LOGIN = {"kite": ("Zerodha", "kite_api_key", "kite_api_secret", "kite_access_token"),
+                "fyers": ("Fyers", "fyers_app_id", "fyers_secret_key", "fyers_access_token")}
+
+
+OPENALGO_PATH = {"kite": "zerodha", "fyers": "fyers"}  # same callback paths as OpenAlgo
+openalgo_router = APIRouter(include_in_schema=False)
+
+
+class RedirectIn(BaseModel):
+    redirect_uri: str = Field(min_length=8, max_length=300, pattern=r"^https?://")
+
+
+def _broker(broker: str) -> tuple[str, str, str, str]:
+    if broker not in BROKER_LOGIN:
+        raise NotFound("Unknown broker")
+    return BROKER_LOGIN[broker]
+
+
+def _broker_redirect(db, broker: str, request: Request | None = None) -> str:
+    uri = settings_store.get_value(db, SCOPE, f"{broker}_redirect_uri")
+    if uri:
+        return uri
+    base = str(request.base_url).rstrip("/") if request else "http://127.0.0.1:8800"
+    return f"{base}/{OPENALGO_PATH[broker]}/callback"
+
+
+def _new_state(admin_id: int, broker: str) -> str:
+    now = time.time()
+    for s, (exp, _) in list(_oauth_states.items()):
+        if exp < now:
+            _oauth_states.pop(s, None)
+    state = f"{broker}-" + pysecrets.token_urlsafe(24)
+    _oauth_states[state] = (now + 600, admin_id)
+    return state
+
+
+@router.get("/market/{broker}/connection")
+def broker_connection(broker: str, request: Request, _: AdminUser, db: DB):
+    from app.core.secrets import get_secret
+    _, key, secret, token = _broker(broker)
+    return {"redirect_uri": _broker_redirect(db, broker, request), "api_key_set": bool(get_secret(key)),
+            "api_secret_set": bool(get_secret(secret)), "token_set": bool(get_secret(token))}
+
+
+@router.put("/market/{broker}/redirect")
+def broker_redirect(broker: str, body: RedirectIn, admin: AdminUser, db: DB):
+    _broker(broker)
+    settings_store.set_value(db, SCOPE, f"{broker}_redirect_uri", body.redirect_uri)
+    audit(db, admin, f"market.{broker}.config", body.redirect_uri)
+    return {"redirect_uri": body.redirect_uri}
+
+
+@router.get("/market/{broker}/login")
+def broker_login(broker: str, request: Request, admin: AdminUser, db: DB):
+    from app.core.secrets import get_secret
+    name, key_name, secret_name, _ = _broker(broker)
+    key = get_secret(key_name)
+    if not key or not get_secret(secret_name):
+        raise AppError(f"Save the {name} API key and secret first", code="not_configured")
+    state = _new_state(admin.id, broker)
+    if broker == "kite":
+        from app.market_data.providers.kite import login_url
+        return {"url": login_url(key, state)}
+    from app.market_data.providers.fyers import auth_url
+    return {"url": auth_url(key, _broker_redirect(db, broker, request), state)}
+
+
+@router.get("/market/{broker}/callback", response_class=HTMLResponse, include_in_schema=False)
+async def broker_callback(broker: str, request: Request, db: DB, state: str = "", status: str = "",
+                          request_token: str = "", auth_code: str = "", s: str = "", message: str = ""):
+    """Login redirect target (Kite: request_token + status; Fyers: auth_code + s). Public, but only
+    accepted with a fresh state issued to an admin for this broker."""
+    from app.db.models import User
+    name, _, _, token_name = _broker(broker)
+    rec = _oauth_states.pop(state, None)
+    code = request_token if broker == "kite" else auth_code
+    failed = (status and status != "success") or (s and s != "ok")
+    msg, ok = "", False
+    if failed:
+        msg = f"{name} returned an error: {message or status or s}"
+    elif not rec or rec[0] < time.time() or not state.startswith(f"{broker}-"):
+        msg = "This login link has expired or was not started from the platform. Start again from Data Sources."
+    elif not code:
+        msg = f"{name} did not return a login code."
+    else:
+        try:
+            if broker == "kite":
+                from app.market_data.providers.kite import exchange_request_token
+                profile = await exchange_request_token(code)
+            else:
+                from app.market_data.providers.fyers import exchange_auth_code
+                profile = await exchange_auth_code(code)
+            admin = db.get(User, rec[1])
+            from app.db.models import SecretIndex
+            if db.get(SecretIndex, token_name) is None:
+                db.add(SecretIndex(name=token_name, provider=broker, updated_by=admin.username if admin else "oauth"))
+            audit(db, admin, f"market.{broker}.login", profile.get("user_id", ""))
+            REGISTRY.reset(broker)
+            REGISTRY.set_active(broker)  # a successful login makes this broker the live data source
+            audit(db, admin, "market.provider.set", broker)
+            who = profile.get("user_name") or profile.get("user_id")
+            ok, msg = True, f"Connected to {name}" + (f" as {who}." if who else ".")
+        except ProviderError as e:
+            msg = str(e)
+    target = f"/settings/data-sources?{broker}=" + ("ok" if ok else "error")
+    page = (f"<!doctype html><meta charset='utf-8'><title>{name}</title>"
+            f"<body style='font-family:system-ui;padding:2rem'><p>{html.escape(msg)}</p>"
+            f"<p><a href='{html.escape(target)}'>Back to Data Sources</a></p>"
+            + f"<script>setTimeout(()=>location.href={target!r},{1200 if ok else 4000})</script>"
+            + "</body>")
+    return HTMLResponse(page, status_code=200 if ok else 400)
+
+
 @router.post("/market/kite-mcp/check")
 async def kite_mcp_check(_: AdminUser):
     from app.market_data.providers.kite_mcp import client
@@ -406,3 +520,14 @@ def import_watchlists(body: ImportIn, user: CurrentUser, db: DB):
     audit(db, user, "watchlist.import", body.source, count=len(out["imported"]))
     return out
 
+
+@openalgo_router.get("/zerodha/callback", response_class=HTMLResponse)
+async def zerodha_callback(request: Request, db: DB, state: str = "", status: str = "", request_token: str = ""):
+    """OpenAlgo-style redirect URL for Zerodha (``http://<host>/zerodha/callback``)."""
+    return await broker_callback("kite", request, db, state=state, status=status, request_token=request_token)
+
+
+@openalgo_router.get("/fyers/callback", response_class=HTMLResponse)
+async def fyers_callback(request: Request, db: DB, state: str = "", s: str = "", auth_code: str = "", message: str = ""):
+    """OpenAlgo-style redirect URL for Fyers (``http://<host>/fyers/callback``)."""
+    return await broker_callback("fyers", request, db, state=state, s=s, auth_code=auth_code, message=message)

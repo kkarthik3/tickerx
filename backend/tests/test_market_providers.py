@@ -260,3 +260,86 @@ async def test_upstox_exchange_code_stores_tokens(app):
 
     prof = await exchange_code("code1", "http://cb", client=_mock(handler, "https://api.upstox.com"))
     assert prof["user_id"] == "U1" and get_secret("upstox_access_token") == "AT" and get_secret("upstox_extended_token") == "ET"
+
+
+# ---------------------------------------------------------------------- Kite / Fyers daily login
+async def test_kite_login_url_and_request_token_exchange(app):
+    import hashlib
+    from urllib.parse import parse_qs, urlparse
+
+    from app.core.secrets import get_secret, set_secret
+    from app.market_data.providers.kite import exchange_request_token, login_url
+    q = parse_qs(urlparse(login_url("KEY", "kite-s1")).query)
+    assert q["api_key"] == ["KEY"] and q["v"] == ["3"] and q["redirect_params"] == ["state=kite-s1"]
+    with pytest.raises(ProviderError, match="not configured"):
+        await exchange_request_token("rt")
+    set_secret("kite_api_key", "KEY")
+    set_secret("kite_api_secret", "SEC")
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        assert req.url.path == "/session/token"
+        form = dict(x.split("=") for x in req.content.decode().split("&"))
+        assert form["checksum"] == hashlib.sha256(b"KEYrtSEC").hexdigest() and form["request_token"] == "rt"
+        return httpx.Response(200, json={"status": "success", "data": {"access_token": "AT1", "user_id": "AB1234"}})
+
+    prof = await exchange_request_token(" rt ", client=_mock(handler, "https://api.kite.trade"))
+    assert prof["user_id"] == "AB1234" and get_secret("kite_access_token") == "AT1"
+    bad = _mock(lambda r: httpx.Response(403, json={"status": "error", "message": "Token is invalid or has expired."}),
+                "https://api.kite.trade")
+    with pytest.raises(ProviderError, match="expired"):
+        await exchange_request_token("rt", client=bad)
+
+
+async def test_fyers_auth_quotes_candles_and_expiry(app):
+    from app.core.secrets import get_secret, set_secret
+    from app.market_data.providers.fyers import (FyersProvider, app_id_hash, auth_url, exchange_auth_code,
+                                                 fyers_symbol)
+    assert fyers_symbol("RELIANCE") == "NSE:RELIANCE-EQ" and fyers_symbol("NIFTY 50") == "NSE:NIFTY50-INDEX"
+    assert fyers_symbol("BAJAJ-AUTO") == "NSE:BAJAJ-AUTO-EQ" and fyers_symbol("BSE:SBIN-A") == "BSE:SBIN-A"
+    u = auth_url("APP-100", "http://127.0.0.1:8800/cb", "fyers-s1")
+    assert "client_id=APP-100" in u and "state=fyers-s1" in u and "response_type=code" in u
+    set_secret("fyers_app_id", "APP-100")
+    set_secret("fyers_secret_key", "SEC")
+
+    def auth(req: httpx.Request) -> httpx.Response:
+        body = json.loads(req.content)
+        assert body["appIdHash"] == app_id_hash("APP-100", "SEC") and body["code"] == "AC"
+        return httpx.Response(200, json={"s": "ok", "code": 200, "access_token": "FT"})
+
+    await exchange_auth_code("AC", client=_mock(auth, "https://api-t1.fyers.in"))
+    assert get_secret("fyers_access_token") == "FT"
+
+    now = int(time.time())
+
+    def data(req: httpx.Request) -> httpx.Response:
+        assert req.headers["Authorization"] == "APP-100:FT"
+        if req.url.path == "/data/quotes":
+            return httpx.Response(200, json={"s": "ok", "d": [
+                {"n": "NSE:RELIANCE-EQ", "s": "ok", "v": {"lp": 1300.5, "prev_close_price": 1290, "volume": 99,
+                                                          "tt": str(now), "open_price": 1291}},
+                {"n": "NSE:NIFTY50-INDEX", "s": "error", "v": {"errmsg": "invalid"}}]})
+        if req.url.path == "/data/history":
+            assert req.url.params["resolution"] == "5"
+            return httpx.Response(200, json={"s": "ok", "candles": [[now - 600, 1, 2, 0.5, 1.5, 10],
+                                                                     [now - 300, 1.5, 2.5, 1, 2, 20]]})
+        return httpx.Response(404)
+
+    f = FyersProvider("APP-100", "FT", client=_mock(data, "https://api-t1.fyers.in"))
+    q = await f.quotes(["RELIANCE", "NIFTY 50"])
+    assert list(q) == ["RELIANCE"] and q["RELIANCE"].ltp == 1300.5 and q["RELIANCE"].prev_close == 1290
+    c = await f.candles("RELIANCE", "5m", 10)
+    assert list(c.c) == [1.5, 2]
+    expired = FyersProvider("APP-100", "FT", client=_mock(
+        lambda r: httpx.Response(401, json={"s": "error", "code": -16, "message": "token expired"}),
+        "https://api-t1.fyers.in"))
+    with pytest.raises(ProviderError, match="log in again"):
+        await expired.quotes(["RELIANCE"])
+
+
+async def test_kite_permission_error_is_not_reported_as_expired_login():
+    from app.market_data.providers.kite import KiteProvider
+    k = KiteProvider("k", "t", client=_mock(lambda r: httpx.Response(403, json={
+        "status": "error", "message": "Insufficient permission for that call.", "error_type": "PermissionException"}),
+        "https://api.kite.trade"))
+    with pytest.raises(ProviderError, match="no market-data access"):
+        await k.quotes(["INFY"])

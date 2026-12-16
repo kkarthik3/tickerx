@@ -1,5 +1,6 @@
 // Data Sources (admin): choose the active provider, enter credentials (write-only), test a
-// connection, connect Upstox (token paste or daily OAuth), refresh holidays and the stock list.
+// connection, connect Upstox (token paste or daily OAuth), log in daily to Zerodha Kite and Fyers,
+// refresh holidays and the stock list.
 import { type FormEvent, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../../api/client";
@@ -12,13 +13,22 @@ interface Provider {
 }
 interface Feed { mode: string; symbols: number; last_tick: number | null; updates_last_minute: number; last_error: string | null; provider: string }
 interface TokenInfo { has_token: boolean; expired: boolean; token_type: string; expires_at: string | null; expires_in_hours: number | null }
+interface BrokerConnection { redirect_uri: string; api_key_set: boolean; api_secret_set: boolean; token_set: boolean }
+const BROKERS = [
+  { id: "kite", name: "Zerodha", redirectHelp: "Set this as the Redirect URL of your app on developers.kite.trade" },
+  { id: "fyers", name: "Fyers", redirectHelp: "Set this as the Redirect URL of your app on myapi.fyers.in" },
+] as const;
+const LOGIN_BROKERS = new Set(["kite", "fyers"]);
 interface UpstoxStatus { redirect_uri: string; api_key_set: boolean; api_secret_set: boolean; token: TokenInfo; extended_token: TokenInfo }
 
 export default function DataSourcesPage() {
   const [params] = useSearchParams();
   const data = useAsync(() => api<{ providers: Provider[]; active: string; feed: Feed }>("/market/providers"));
   const [error, setError] = useState<unknown>(null);
-  const [msg, setMsg] = useState<string | null>(params.get("upstox") === "ok" ? "Upstox connected." : null);
+  const okFrom = ["upstox", "kite", "fyers"].find((b) => params.get(b) === "ok");
+  const failedFrom = ["upstox", "kite", "fyers"].find((b) => params.get(b) === "error");
+  const brokerName = (b: string) => ({ upstox: "Upstox", kite: "Zerodha", fyers: "Fyers" } as Record<string, string>)[b];
+  const [msg, setMsg] = useState<string | null>(okFrom ? `${brokerName(okFrom)} connected.` : null);
 
   const act = async (fn: () => Promise<unknown>, ok?: string) => {
     setError(null);
@@ -38,7 +48,7 @@ export default function DataSourcesPage() {
     <>
       <PageHeader title="Data Sources" subtitle="Where prices and candles come from. Credentials are stored in the OS credential store and are never shown again." />
       <ErrorNote error={error ?? data.error} />
-      {params.get("upstox") === "error" && <div className="note note-bad">Upstox login did not complete. Try again.</div>}
+      {failedFrom && <div className="note note-bad">{brokerName(failedFrom)} login did not complete. Try again.</div>}
       {msg && <div className="note note-good">{msg}</div>}
       {feed && (
         <Card title="Live quote feed">
@@ -56,6 +66,9 @@ export default function DataSourcesPage() {
           <ProviderCard key={p.id} p={p} act={act} />
         ))}
       </div>
+      <div className="grid grid-2">
+        {BROKERS.map((b) => <BrokerLoginCard key={b.id} broker={b} act={act} />)}
+      </div>
       <UpstoxCard act={act} />
       <MaintenanceCard act={act} />
     </>
@@ -71,7 +84,16 @@ function ProviderCard({ p, act }: { p: Provider; act: Act }) {
     e.preventDefault();
     const filled = Object.fromEntries(Object.entries(values).filter(([, v]) => v.trim()));
     void act(() => api(`/market/providers/${p.id}/credentials`, { method: "PUT", json: { values: filled } }), `${p.label}: credentials saved`)
-      .then(() => setValues({}));
+      .then(async (r) => {
+        setValues({});
+        // Zerodha / Fyers: once the key and secret are saved, go straight to the broker's login page;
+        // its redirect brings you back here signed in (OpenAlgo-style one-step connect).
+        if (r && LOGIN_BROKERS.has(p.id) && !Object.keys(filled).every((k) => k.endsWith("access_token"))) await connect();
+      });
+  };
+  const connect = async () => {
+    const r = await act(() => api<{ url: string }>(`/market/${p.id}/login`)) as { url: string } | undefined;
+    if (r?.url) window.location.href = r.url;
   };
   const test = async () => {
     setCheck("Checking…");
@@ -87,6 +109,9 @@ function ProviderCard({ p, act }: { p: Provider; act: Act }) {
       title={<>{p.label} {p.active && <Badge tone="good">active</Badge>} {p.kind === "demo" && <Badge tone="warn">synthetic</Badge>}</>}
       actions={
         <div className="row">
+          {LOGIN_BROKERS.has(p.id) && <button onClick={connect}
+            disabled={!p.fields.filter((f) => !f.key.endsWith("access_token")).every((f) => f.is_set)}
+            title="Opens the broker's login page; you come back here signed in">Connect</button>}
           <button onClick={test}>Test</button>
           {!p.active && <button className="primary" disabled={!p.configured} title={p.configured ? "" : "Enter credentials first"}
             onClick={() => act(() => api("/market/providers/active", { method: "PUT", json: { provider: p.id } }), `${p.label} is now the active source`)}>Use this</button>}
@@ -97,6 +122,9 @@ function ProviderCard({ p, act }: { p: Provider; act: Act }) {
       <p className="muted small">From: {p.source} · {p.streaming ? "tick stream" : "polling"}</p>
       {check && <div className={`note ${check.startsWith("OK") ? "note-good" : check.startsWith("Failed") ? "note-bad" : ""}`}>{check}</div>}
       {p.error && <div className="note note-bad">{p.error}</div>}
+      {LOGIN_BROKERS.has(p.id) && p.fields.some((f) => !f.key.endsWith("access_token") && !f.is_set) && (
+        <div className="note">To log in, fill in {p.fields.filter((f) => !f.key.endsWith("access_token") && !f.is_set).map((f) => f.label.split(" (")[0]).join(" and ")} below, then click Save &amp; connect.</div>
+      )}
       {p.fields.length > 0 && (
         <form className="form" onSubmit={save}>
           {p.fields.map((f) => (
@@ -106,8 +134,38 @@ function ProviderCard({ p, act }: { p: Provider; act: Act }) {
                 value={values[f.key] ?? ""} onChange={(e) => setValues({ ...values, [f.key]: e.target.value })} />
             </label>
           ))}
-          <button disabled={!Object.values(values).some((v) => v.trim())}>Save credentials</button>
+          <button disabled={!Object.values(values).some((v) => v.trim())}>{LOGIN_BROKERS.has(p.id) ? "Save & connect" : "Save credentials"}</button>
         </form>
+      )}
+    </Card>
+  );
+}
+
+function BrokerLoginCard({ broker, act }: { broker: (typeof BROKERS)[number]; act: Act }) {
+  const st = useAsync(() => api<BrokerConnection>(`/market/${broker.id}/connection`));
+  const s = st.data;
+  const ready = !!s && s.api_key_set && s.api_secret_set;
+  return (
+    <Card title={`${broker.name} daily login`}>
+      <ErrorNote error={st.error} />
+      {s && (
+        <>
+          <dl className="dl">
+            <dt>API key / secret</dt>
+            <dd><Badge tone={ready ? "good" : "neutral"}>{ready ? "saved" : "not saved"}</Badge></dd>
+            <dt>Today's token</dt>
+            <dd><Badge tone={s.token_set ? "good" : "neutral"}>{s.token_set ? "saved" : "none"}</Badge> <span className="muted small">use Test above to check it is still valid</span></dd>
+            <dt>Redirect URL</dt><dd className="mono small" style={{ wordBreak: "break-all" }}>{s.redirect_uri}</dd>
+          </dl>
+          <p className="muted small">{broker.redirectHelp}. It must match exactly, or the login page will refuse to come back here.</p>
+          <div className="row">
+            <button className="primary" disabled={!ready}
+              title={ready ? "" : `Save the ${broker.name} API key and secret in its card above first`}
+              onClick={async () => { const r = await act(() => api<{ url: string }>(`/market/${broker.id}/login`)) as { url: string } | undefined; if (r?.url) window.location.href = r.url; }}>
+              Log in with {broker.name}
+            </button>
+          </div>
+        </>
       )}
     </Card>
   );

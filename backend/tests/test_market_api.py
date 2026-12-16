@@ -8,7 +8,7 @@ from conftest import hdr
 def test_providers_listing_and_admin_only_switch(client, admin, make_user):
     r = client.get("/api/v1/market/providers", headers=hdr(admin)).json()
     ids = {p["id"] for p in r["providers"]}
-    assert ids == {"upstox", "angel", "kite", "kite_mcp", "yahoo", "demo"} and r["active"] == "demo"
+    assert ids == {"upstox", "angel", "kite", "fyers", "kite_mcp", "yahoo", "demo"} and r["active"] == "demo"
     angel = next(p for p in r["providers"] if p["id"] == "angel")
     assert not angel["configured"] and all("value" not in f for f in angel["fields"])
     trader = make_user("ted", "trader")
@@ -142,3 +142,25 @@ def test_upstox_oauth_state_is_required(client, admin):
                json={"values": {"upstox_api_key": "K", "upstox_api_secret": "S"}})
     url = client.get("/api/v1/market/upstox/login", headers=hdr(admin)).json()["url"]
     assert url.startswith("https://api.upstox.com/v2/login/authorization/dialog?") and "client_id=K" in url
+
+
+def test_broker_login_callback_connects_and_activates(client, admin, monkeypatch):
+    from app.core.secrets import set_secret
+    h = hdr(admin)
+    assert client.get("/api/v1/market/fyers/login", headers=h).status_code >= 400  # keys not saved yet
+    set_secret("fyers_app_id", "APP-100")
+    set_secret("fyers_secret_key", "SEC")
+    url = client.get("/api/v1/market/fyers/login", headers=h).json()["url"]
+    state = url.split("state=")[1]
+
+    async def fake_exchange(code):
+        assert code == "AC"
+        set_secret("fyers_access_token", "FT")
+        return {"ok": True}
+    monkeypatch.setattr("app.market_data.providers.fyers.exchange_auth_code", fake_exchange)
+    assert "redirect_uri=http%3A%2F%2Ftestserver%2Ffyers%2Fcallback" in url  # OpenAlgo-style path
+    r = client.get(f"/fyers/callback?s=ok&auth_code=AC&state={state}")
+    assert r.status_code == 200 and "Connected to Fyers" in r.text
+    assert client.get("/api/v1/market/providers", headers=h).json()["active"] == "fyers"
+    again = client.get(f"/api/v1/market/fyers/callback?s=ok&auth_code=AC&state={state}")
+    assert again.status_code == 400  # a state works once

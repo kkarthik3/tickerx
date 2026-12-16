@@ -72,6 +72,10 @@ public  GET    /api/v1/market/upstox/callback
 admin   PUT    /api/v1/market/upstox/config
 admin   GET    /api/v1/market/upstox/login
 admin   POST   /api/v1/market/upstox/token
+public  GET    /api/v1/market/{broker}/callback
+admin   GET    /api/v1/market/{broker}/connection
+admin   GET    /api/v1/market/{broker}/login
+admin   PUT    /api/v1/market/{broker}/redirect
 viewer  GET    /api/v1/markets/big-players
 viewer  GET    /api/v1/markets/ipos
 viewer  GET    /api/v1/markets/oi-flow
@@ -176,12 +180,14 @@ viewer  DELETE /api/v1/watchlists/{wid}
 viewer  PATCH  /api/v1/watchlists/{wid}
 viewer  POST   /api/v1/watchlists/{wid}/symbols
 viewer  DELETE /api/v1/watchlists/{wid}/symbols/{symbol}
+public  GET    /fyers/callback
 public  GET    /orderflow-view/
 public  GET    /orderflow-view/market-hours.js
 public  GET    /orderflow-view/orderblock-light.css
 public  GET    /orderflow-view/orderblock.css
 public  GET    /orderflow-view/orderblock.js
 public  WS     /ws
+public  GET    /zerodha/callback
 # jobs (POST /jobs): minimum role, name
 admin   lab.import
 admin   maintenance.prune
